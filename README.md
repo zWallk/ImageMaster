@@ -1,32 +1,48 @@
-# ImageMaster — Professional AI Image Enhancement
+# ImageMaster
 
-> 100% local · 100% offline · 100% private  
-> No API keys. No cloud. No data leaves your machine.
+[![CI](https://github.com/zWallk/imagemaster/actions/workflows/ci.yml/badge.svg)](https://github.com/zWallk/imagemaster/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://www.typescriptlang.org/)
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python)](https://python.org)
 
----
-
-## Overview
-
-ImageMaster is a full-stack web application for AI-powered image enhancement that runs entirely on your local machine. It provides a professional Photoshop-style interface with 9 AI tools backed by open-source models (Real-ESRGAN, GFPGAN, rembg, DeOldify, LaMa, NAFNet).
-
-**Stack:** Next.js 16 (frontend) + FastAPI (backend) + SQLite (history)
+> Professional AI image enhancement — 100% local, no API keys, no cloud.
 
 ---
 
-## Quick Start
+## What it does
 
-### 1. Install dependencies
+ImageMaster is a self-hosted web application that lets you drag any image and process it with AI tools — all running on your own machine. Nothing is sent to external servers.
 
-**Requirements:** Python 3.10/3.11 · Node.js 18+ · CUDA 11.8+ (optional)
+**9 tools included:** AI Upscaling · Face Restoration · Background Removal · Color Enhancement · Denoising · Object Removal · Adjustments & Filters · Format Conversion · Compression
+
+---
+
+## Quick start — Docker (recommended)
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/imagemaster.git
+git clone https://github.com/zWallk/imagemaster.git
+cd imagemaster
+docker compose up
+```
+
+Open **http://localhost:3000**
+
+> **First run:** AI models are downloaded on first use from their official repos (HuggingFace / GitHub). Total ~1–2 GB depending on which tools you use.
+
+---
+
+## Quick start — Manual
+
+**Requirements:** Python 3.10 or 3.11 · Node.js 18+ · CUDA 11.8+ (optional)
+
+```bash
+git clone https://github.com/zWallk/imagemaster.git
 cd imagemaster
 
 # Backend
 cd backend
 python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
 # Frontend
@@ -34,28 +50,11 @@ cd ../frontend
 npm install
 npx prisma generate
 npx prisma migrate deploy
+
+# Start everything
+cd ..
+./scripts/start.sh              # Windows: scripts\start.bat
 ```
-
-### 2. Download AI models
-
-```bash
-cd backend
-python download_models.py
-# Or specific models: python download_models.py --only realesrgan,gfpgan
-```
-
-### 3. Start
-
-```bash
-# Linux/Mac
-./scripts/start.sh
-
-# Manual (two terminals)
-cd backend && source venv/bin/activate && uvicorn main:app --reload
-cd frontend && npm run dev
-```
-
-Open **http://localhost:3000**
 
 ---
 
@@ -63,122 +62,102 @@ Open **http://localhost:3000**
 
 | Route | Description |
 |-------|-------------|
-| `/` | Landing page — features overview |
-| `/editor` | Main AI editor (Photoshop-style layout) |
-| `/history` | Edit history backed by SQLite |
-| `/settings` | Backend URL, GPU config, storage |
+| `/` | Landing page |
+| `/editor` | Main AI editor |
+| `/history` | Edit history (SQLite, paginated) |
+| `/settings` | Backend URL, GPU info, storage |
 
 ---
 
-## Project Structure
+## Project structure
 
 ```
 imagemaster/
-├── frontend/                     # Next.js 16
+├── frontend/                    # Next.js 16 + TypeScript
 │   ├── app/
-│   │   ├── page.tsx              # Landing page
-│   │   ├── editor/page.tsx       # Main editor
-│   │   ├── history/page.tsx      # Edit history (Prisma)
-│   │   ├── settings/page.tsx     # Settings
-│   │   └── api/history/route.ts  # REST: GET/POST edit history
+│   │   ├── page.tsx             # Landing
+│   │   ├── editor/page.tsx      # Editor
+│   │   ├── history/page.tsx     # History (cursor pagination)
+│   │   ├── settings/page.tsx    # Settings
+│   │   └── api/history/         # REST: GET (paginated) / POST
 │   ├── components/
-│   │   ├── ui/                   # Design system (Button, Card, Badge, Input, Slider)
-│   │   ├── ToolPanel.tsx         # Left sidebar — 3 categories, collapsible
-│   │   ├── ImageUploader.tsx     # Drag & drop + clipboard paste
-│   │   ├── ImageEditor.tsx       # Canvas with zoom controls
-│   │   ├── BeforeAfterSlider.tsx # Before/after comparison
-│   │   └── tools/                # 10 tool panels (Upscale, RemoveBg, Restore…)
+│   │   ├── ui/                  # Button, Card, Badge, Input, Slider, Skeleton
+│   │   ├── ToolPanel.tsx        # Left sidebar with 3 tool categories
+│   │   ├── ImageUploader.tsx    # Drag & drop + clipboard paste
+│   │   ├── ImageEditor.tsx      # Canvas with zoom controls
+│   │   ├── BeforeAfterSlider.tsx
+│   │   └── tools/               # 10 tool panels
 │   ├── lib/
-│   │   ├── store.ts              # Zustand global state
-│   │   ├── api.ts                # FastAPI client
-│   │   └── prisma.ts             # Prisma singleton
-│   └── prisma/
-│       ├── schema.prisma         # Models: Project, Image, Edit
-│       └── dev.db                # SQLite database (gitignored)
+│   │   ├── api.ts               # Typed backend client with offline detection
+│   │   ├── store.ts             # Zustand global state
+│   │   └── prisma.ts            # Prisma singleton
+│   └── prisma/schema.prisma     # Project · Image · Edit models
 │
-├── backend/                      # FastAPI + Python
-│   ├── main.py                   # Entry + CORS + health check
-│   ├── routers/                  # One router per tool
-│   ├── services/                 # model_loader, image_utils, gpu_manager
-│   ├── models/                   # Downloaded AI models (gitignored)
-│   ├── storage/uploads|outputs/  # Image files (gitignored)
-│   └── download_models.py        # Model downloader
+├── backend/                     # FastAPI + Python 3.11
+│   ├── main.py                  # CORS · global error handler · rate limiter
+│   ├── routers/                 # One router per tool
+│   ├── services/
+│   │   ├── file_validator.py    # Type + 50 MB size validation
+│   │   └── image_utils.py
+│   └── requirements.txt
 │
-└── scripts/start.sh / start.bat
+├── docker-compose.yml
+├── pyproject.toml               # ruff config
+└── .github/workflows/ci.yml    # Python lint · TS typecheck · ESLint
 ```
 
 ---
 
-## AI Tools
+## AI tools
 
-| Tool | Model | Size |
-|------|-------|------|
-| AI Upscale | Real-ESRGAN x4plus | ~200 MB |
-| Face Restore | GFPGAN v1.4 | ~350 MB |
-| Remove BG | rembg (U2Net) | ~170 MB |
-| Colorize | CLAHE + saturation | — |
-| Denoise | OpenCV NLMeans | — |
-| Remove Object | LaMa inpainting | ~200 MB |
-| Adjustments | Pillow | — |
-| Crop & Rotate | Pillow | — |
-| Convert Format | Pillow | — |
-| Compress | Pillow | — |
+| Tool | Model | Notes |
+|------|-------|-------|
+| AI Upscale | Real-ESRGAN x4plus | 2×/4×/8×, tile processing |
+| Face Restore | GFPGAN v1.4 | Falls back to Pillow sharpening |
+| Remove BG | rembg (U2Net) | 5 model options |
+| Color Enhancement | CLAHE + saturation | **Not** true B&W colorization — see Roadmap |
+| Denoise | OpenCV NLMeans | Adjustable strength |
+| Remove Object | OpenCV TELEA inpainting | LaMa planned |
+| Adjustments | Pillow | B/C/S/Sharpness + 7 filters |
+| Crop & Rotate | Pillow | Rotate 90°/180°/270°, flip H/V |
+| Convert | Pillow | JPG, PNG, WEBP, AVIF, BMP, TIFF |
+| Compress | Pillow | Quality slider 10–99% |
+
+> **Color Enhancement note:** The current implementation boosts existing colors via CLAHE and saturation — it does NOT perform true AI colorization of grayscale photos. DeOldify integration is on the roadmap.
 
 ---
 
 ## Backend API
 
-Base URL: `http://localhost:8000`
+`http://localhost:8000` — all endpoints return `{ success, url, ... }` or `{ success: false, error, code }`.
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/health` | Status check |
-| POST | `/api/upscale` | 2×/4×/8× upscaling |
-| POST | `/api/remove-bg` | Background removal |
-| POST | `/api/restore` | Face restoration |
-| POST | `/api/colorize` | Color enhancement |
-| POST | `/api/denoise` | Noise removal |
-| POST | `/api/inpaint` | Object removal |
-| POST | `/api/basic-edit` | Adjustments + filters |
-| POST | `/api/convert` | Format conversion |
-| POST | `/api/compress` | Compression |
-| GET | `/api/models/info` | Loaded models |
-| POST | `/api/models/unload` | Free GPU memory |
+| Method | Endpoint | Rate limit |
+|--------|----------|-----------|
+| GET | `/health` | — |
+| POST | `/api/upscale/` | 10/min |
+| POST | `/api/remove-bg/` | 10/min |
+| POST | `/api/restore/` | 10/min |
+| POST | `/api/colorize/` | 20/min |
+| POST | `/api/denoise/` | 20/min |
+| POST | `/api/inpaint/` | 10/min |
+| POST | `/api/edit/adjust` | 20/min |
+| POST | `/api/edit/rotate` | — |
+| POST | `/api/convert/` | — |
+| POST | `/api/edit/compress` | — |
 
-**Request:** `multipart/form-data` — `file` + params  
-**Response:** `{ success, output_url, processing_time, metadata }`
-
----
-
-## Database
-
-Edit history is stored in SQLite via Prisma at `frontend/prisma/dev.db`.
-
-```prisma
-model Edit {
-  id             String   @id
-  imageId        String
-  tool           String   // "upscale", "restore", etc.
-  params         String   // JSON string
-  outputPath     String
-  processingTime Int      // milliseconds
-  createdAt      DateTime
-}
-```
-
-The frontend API route `POST /api/history` records each successful operation automatically.
+File upload limit: **50 MB**. Supported types: JPG, PNG, WEBP, BMP, TIFF, HEIC.
 
 ---
 
 ## Environment
 
-### Backend — `backend/.env`
+**`backend/.env`**
 ```env
-CUDA_VISIBLE_DEVICES=0    # GPU index, -1 for CPU only
-TILE_SIZE=512              # Reduce to 256 if OOM errors
+CUDA_VISIBLE_DEVICES=0    # -1 for CPU only
+TILE_SIZE=512              # Reduce to 256 if CUDA out-of-memory
 ```
 
-### Frontend — `frontend/.env.local`
+**`frontend/.env.local`**
 ```env
 DATABASE_URL="file:./prisma/dev.db"
 NEXT_PUBLIC_API_URL="http://localhost:8000"
@@ -188,21 +167,39 @@ NEXT_PUBLIC_API_URL="http://localhost:8000"
 
 ## Troubleshooting
 
-**CUDA out of memory** → Reduce TILE_SIZE to 256 in backend .env  
-**onnxruntime missing** → `pip install onnxruntime` (CPU) or `onnxruntime-gpu`  
-**PyTorch no GPU** → Reinstall from https://pytorch.org with correct CUDA version  
-**basicsr import error** → Replace `functional_tensor` with `functional` in degradations.py  
+| Problem | Fix |
+|---------|-----|
+| CUDA out of memory | Set `TILE_SIZE=256` in `backend/.env` |
+| `onnxruntime` missing | `pip install onnxruntime` (CPU) or `onnxruntime-gpu` |
+| PyTorch no GPU | Reinstall from https://pytorch.org with correct CUDA version |
+| `basicsr` import error | Replace `functional_tensor` → `functional` in `basicsr/data/degradations.py` |
+| Backend offline toast | Run `./scripts/start.sh` and wait ~5 seconds for models to initialize |
 
 ---
 
-## Tech Stack
+## Roadmap
 
-**Frontend:** Next.js 16 · TypeScript · TailwindCSS 4 · Zustand · Prisma 5 · Lucide React · Framer Motion  
-**Backend:** FastAPI · Uvicorn · PyTorch · Pillow · OpenCV · NumPy  
-**Models:** Real-ESRGAN · GFPGAN · rembg · LaMa · NAFNet
+- [ ] Real DeOldify / DDColor B&W colorization
+- [ ] Batch processing (multiple images at once)
+- [ ] WebSocket progress streaming (real-time %)
+- [ ] LaMa deep inpainting replacement
+- [ ] PWA support (install as desktop app)
+- [ ] CodeFormer as alternative face restoration model
+- [ ] Stable Diffusion image generation (optional, ~4 GB)
+
+---
+
+## Contributing
+
+1. Fork the repo
+2. Create a branch: `git checkout -b feat/your-feature`
+3. Commit with conventional commits: `feat:`, `fix:`, `chore:`, `docs:`
+4. Open a pull request
+
+Please keep the project **100% local** — no cloud APIs, no telemetry.
 
 ---
 
 ## License
 
-MIT — free for personal and commercial use.
+MIT
