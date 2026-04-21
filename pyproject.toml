@@ -1,0 +1,18 @@
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["backend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP"]
+ignore = [
+  "E501",   # line too long (handled by formatter)
+  "UP007",  # use X | Y for type hints (not always available in 3.11)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/routers/*.py" = ["F401"]  # imports used conditionally
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
