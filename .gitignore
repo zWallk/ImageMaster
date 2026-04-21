@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Next.js
+frontend/.next/
+frontend/out/
+
+# Environment
+.env
+.env.local
+frontend/.env
+frontend/.env.local
+backend/.env
+
+# Database
+frontend/prisma/dev.db
+frontend/prisma/dev.db-journal
+frontend/prisma/prisma/
+
+# AI Models (large files — download with download_models.py)
+backend/models/
+
+# Storage (processed images)
+backend/storage/uploads/
+backend/storage/outputs/
+backend/storage/temp/
+
+# Python
+backend/venv/
+backend/__pycache__/
+backend/**/__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+/tmp/
+
+# TypeScript
+*.tsbuildinfo
